@@ -298,31 +298,32 @@ async function atualizarMeuProgresso(total) {
 function carregarPerfilUsuario() {}
 
 // ---------- Modais: grupos, conversas diretas e livro ----------
+let ucSelGrupo = new Set(), ucBuscaGrupo = null, ucBuscaP2P = null;
+const ucOutros = () => (Array.isArray(listaUsuarios) ? listaUsuarios : []).filter(u => usuarioAtual && Number(u.id) !== Number(usuarioAtual.id));
+const ucCargoTag = u => { const c = (window.BuscaUsuarios?.cargoDe(u)) || 'usuario'; return c === 'usuario' ? '' : `<span class="lc-tag">${c === 'bibliotecario' ? 'Bibliotecário' : 'Estagiário'}</span>`; };
+const ucAvatar = '<span class="lc-capa" style="border-radius:50%;width:34px;height:34px"><i class="fa-solid fa-user"></i></span>';
+
+function ucRenderGrupo() {
+    const box = $('listaMembrosParaGrupo'); if (!box) return;
+    const todos = ucOutros(), lista = window.BuscaUsuarios ? window.BuscaUsuarios.filtrar(todos, ucBuscaGrupo?.estado()) : todos;
+    box.innerHTML = lista.length ? lista.slice(0, 100).map(u => `<label class="lc-item" style="cursor:pointer">${ucAvatar}<span class="lc-tx"><b>${escaparHTML(u.nome)}</b><small>${escaparHTML(u.email || u.usuario || '')}</small></span>${ucCargoTag(u)}<input type="checkbox" class="chk-membro-grupo" value="${Number(u.id)}" ${ucSelGrupo.has(Number(u.id)) ? 'checked' : ''} aria-label="Adicionar ${escaparHTML(u.nome)}"></label>`).join('') +
+        (lista.length > 100 ? '<div class="lc-vazio">Mostrando 100 — refine a busca para ver os demais.</div>' : '')
+        : `<div class="lc-vazio">${todos.length ? 'Nenhum usuário encontrado.' : 'Nenhum outro usuário disponível.'}</div>`;
+    ucBuscaGrupo?.info(`<b>${lista.length.toLocaleString('pt-BR')}</b> pessoa(s) • <b>${ucSelGrupo.size}</b> selecionada(s) para o clube`);
+}
 function abrirModalNovoGrupo() {
     const container = document.getElementById('listaMembrosParaGrupo');
     if (!container) return;
-    container.innerHTML = '';
-
-    const usuariosDisponiveis = Array.isArray(listaUsuarios)
-        ? listaUsuarios.filter(u => usuarioAtual && Number(u.id) !== Number(usuarioAtual.id))
-        : [];
-
-    if (usuariosDisponiveis.length === 0) {
-        container.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">Nenhum outro usuário disponível.</p>`;
+    ucSelGrupo = new Set();
+    if (!ucBuscaGrupo && window.BuscaUsuarios) {
+        ucBuscaGrupo = window.BuscaUsuarios.campos($('ucBuscaGrupo'), ucRenderGrupo);
+        container.addEventListener('change', e => { const c = e.target.closest('.chk-membro-grupo'); if (!c) return; c.checked ? ucSelGrupo.add(Number(c.value)) : ucSelGrupo.delete(Number(c.value)); ucRenderInfoGrupo(); });
     }
-
-    usuariosDisponiveis.forEach(u => {
-        container.innerHTML += `
-            <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:0.88rem; cursor:pointer;">
-                <input type="checkbox" class="chk-membro-grupo" value="${Number(u.id)}">
-                ${escaparHTML(u.nome)} (${escaparHTML(u.email)})
-            </label>
-        `;
-    });
-
+    ucBuscaGrupo?.reiniciar(); ucRenderGrupo();
     const modal = document.getElementById('modalNovoGrupo');
     if (modal) modal.classList.add('active');
 }
+function ucRenderInfoGrupo() { const n = $('listaMembrosParaGrupo')?.querySelectorAll('.lc-item').length || 0; ucBuscaGrupo?.info(`<b>${n}</b> pessoa(s) na lista • <b>${ucSelGrupo.size}</b> selecionada(s) para o clube`); }
 
 async function confirmarCriacaoGrupo() {
     if (!usuarioAtual || !usuarioAtual.id) {
@@ -337,8 +338,7 @@ async function confirmarCriacaoGrupo() {
         return;
     }
 
-    const checkboxes = document.querySelectorAll('.chk-membro-grupo:checked');
-    const idsSelecionados = Array.from(checkboxes).map(cb => Number(cb.value));
+    const idsSelecionados = [...ucSelGrupo];                  // mantém quem foi marcado mesmo se a busca o escondeu depois
     idsSelecionados.push(Number(usuarioAtual.id));
     const idsUnicos = [...new Set(idsSelecionados)];
 
@@ -363,21 +363,30 @@ async function confirmarCriacaoGrupo() {
     }
 }
 
+function ucRenderP2P() {
+    const box = $('ucListaP2P'); if (!box) return;
+    const todos = ucOutros(), lista = window.BuscaUsuarios ? window.BuscaUsuarios.filtrar(todos, ucBuscaP2P?.estado()) : todos, sel = String($('selectUsuarioP2P')?.value || '');
+    box.innerHTML = lista.length ? lista.slice(0, 100).map(u => `<button type="button" class="lc-item" role="option" data-id="${Number(u.id)}" aria-selected="${String(u.id) === sel}">${ucAvatar}<span class="lc-tx"><b>${escaparHTML(u.nome)}</b><small>${escaparHTML(u.email || u.usuario || '')}</small></span>${ucCargoTag(u)}</button>`).join('') +
+        (lista.length > 100 ? '<div class="lc-vazio">Mostrando 100 — refine a busca para ver os demais.</div>' : '')
+        : `<div class="lc-vazio">${todos.length ? 'Nenhum usuário encontrado.' : 'Nenhum outro usuário disponível.'}</div>`;
+    ucBuscaP2P?.info(`<b>${lista.length.toLocaleString('pt-BR')}</b> pessoa(s) encontrada(s)`);
+}
+function ucEscolherP2P(id) {
+    const u = ucOutros().find(x => String(x.id) === String(id)); $('selectUsuarioP2P').value = u ? u.id : '';
+    const e = $('ucEscolhidoP2P'); if (e) { e.classList.toggle('hidden', !u); e.innerHTML = u ? `<i class="fa-solid fa-circle-check"></i> Conversar com: <b>${escaparHTML(u.nome)}</b>` : ''; }
+    $('ucListaP2P')?.querySelectorAll('.lc-item').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === String(id))));
+}
 function abrirModalNovoChatP2P() {
     const select = document.getElementById('selectUsuarioP2P');
     if (!select) return;
-    select.innerHTML = '';
-
-    const usuariosDisponiveis = Array.isArray(listaUsuarios)
-        ? listaUsuarios.filter(u => usuarioAtual && Number(u.id) !== Number(usuarioAtual.id))
-        : [];
-
-    usuariosDisponiveis.forEach(u => {
-        select.innerHTML += `<option value="${Number(u.id)}">${escaparHTML(u.nome)} (${escaparHTML(u.email)})</option>`;
-    });
-
+    if (!ucBuscaP2P && window.BuscaUsuarios) {
+        ucBuscaP2P = window.BuscaUsuarios.campos($('ucBuscaP2P'), ucRenderP2P);
+        $('ucListaP2P').addEventListener('click', e => { const b = e.target.closest('.lc-item'); if (b) ucEscolherP2P(b.dataset.id); });
+    }
+    ucBuscaP2P?.reiniciar(); select.value = ''; ucEscolherP2P(''); ucRenderP2P();
     const modal = document.getElementById('modalNovoChatP2P');
     if (modal) modal.classList.add('active');
+    setTimeout(() => ucBuscaP2P?.focar(), 50);
 }
 
 async function confirmarCriacaoP2P() {
@@ -443,18 +452,64 @@ async function criarOuAbrirChat(outroUsuarioId) {
     }
 }
 
+// ---------- Leitura conjunta: busca de obra no acervo (mesmos campos da busca do acervo) ----------
+const LC_CRIT = { all: 'Todos os campos', titulo: 'Título', autor: 'Autor', assunto: 'Assunto / Palavras-chave', isbn: 'ISBN', editora: 'Editora', cdd: 'Código de chamada / CDD-CDU', ano: 'Ano de publicação' };
+const LC_COL = { titulo: ['titulo_principal', 'subtitulo'], autor: ['nome_pessoal', 'autor_entidade'], assunto: ['assunto'], isbn: ['isbn'], editora: ['editora'], cdd: ['classificacao_cdd', 'codigo_autor_cutter'], ano: ['data_publicacao'],
+  all: ['titulo_principal', 'subtitulo', 'nome_pessoal', 'autor_entidade', 'assunto', 'isbn', 'editora', 'classificacao_cdd', 'numero_tombo', 'data_publicacao'] };
+const LC_IDIOMAS = { po: 'Português', pt: 'Português', en: 'Inglês', es: 'Espanhol', fr: 'Francês', it: 'Italiano', de: 'Alemão', la: 'Latim', ja: 'Japonês' };
+let lcDisp = 'todas', lcLimite = 30, lcTimer = null;
+const lcNorm = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const lcAcervo = () => (typeof acervoCompleto !== 'undefined' ? acervoCompleto : []).filter(l => !l.em_desbaste);
+function lcDisponivel(l) { const tot = Number(l.exemplares) || 1, em = (typeof listaEmprestimos !== 'undefined' ? listaEmprestimos : []).filter(e => +e.livro_id === +l.id).length; return tot - em > 0; }
+function lcFiltrar() {
+    const q = lcNorm(($('lcBusca')?.value || '').trim()), crit = $('lcCriterio')?.value || 'all', tipo = $('lcTipo')?.value || '', idioma = $('lcIdioma')?.value || '';
+    const termos = q.split(/\s+/).filter(Boolean), cols = LC_COL[crit] || LC_COL.all;
+    let lista = lcAcervo().filter(l => {
+        if (tipo && (l.tipo_material || 'Livros') !== tipo) return false; if (idioma && (l.codigo_idioma || 'po') !== idioma) return false;
+        if (lcDisp !== 'todas' && lcDisponivel(l) !== (lcDisp === 'disponivel')) return false;
+        if (!termos.length) return true; const texto = lcNorm(cols.map(c => l[c]).join(' '));
+        return termos.every(t => texto.includes(t));                    // todas as palavras precisam aparecer (em qualquer ordem)
+    });
+    if (!termos.length) lista = [...lista].sort((a, b) => String(a.titulo_principal || '').localeCompare(String(b.titulo_principal || ''), 'pt-BR'));
+    return { lista, filtrando: !!(termos.length || tipo || idioma || lcDisp !== 'todas') };
+}
+function lcRender(reset) {
+    if (reset) lcLimite = 30;
+    const { lista, filtrando } = lcFiltrar(), box = $('lcResultados'), sel = String($('selectLivroAcervoChat')?.value || ''), n = Math.min(lista.length, lcLimite);
+    box.innerHTML = lista.length ? lista.slice(0, n).map(l => {
+        const capa = String(l.capa_url || l.capaUrl || '').trim(), t = l.titulo_principal || 'Sem título', det = [l.nome_pessoal || l.autor_entidade, l.editora, l.data_publicacao].filter(Boolean).join(' · '), ok = lcDisponivel(l);
+        return `<button type="button" class="lc-item" role="option" data-id="${l.id}" aria-selected="${String(l.id) === sel}">${capa ? `<img class="lc-capa" loading="lazy" src="${escaparHTML(capa)}" alt="">` : '<span class="lc-capa"><i class="fa-solid fa-book"></i></span>'}` +
+            `<span class="lc-tx"><b>${escaparHTML(t)}</b>${det ? `<small>${escaparHTML(det)}</small>` : ''}</span><span class="lc-tag${ok ? ' ok' : ''}">${ok ? 'Disponível' : 'Emprestado'}</span></button>`;
+    }).join('') + (lista.length > n ? `<div class="lc-mais"><button type="button" class="btn btn-outline btn-sm" data-mais="1">Mostrar mais ${Math.min(30, lista.length - n)}</button></div>` : '')
+        : '<div class="lc-vazio">Nenhuma obra encontrada. Tente outro critério ou use a aba “Externo”.</div>';
+    const total = lcAcervo().length;
+    $('lcInfo').innerHTML = filtrando ? `<b>${lista.length.toLocaleString('pt-BR')}</b> obra(s) encontrada(s)` : `${total.toLocaleString('pt-BR')} obras no acervo — digite para buscar.`;
+    $('lcLimpar')?.classList.toggle('hidden', !filtrando);
+}
+function lcEscolher(id) {
+    const l = lcAcervo().find(x => String(x.id) === String(id)); $('selectLivroAcervoChat').value = l ? l.id : '';
+    const e = $('lcEscolhido'); if (e) { e.classList.toggle('hidden', !l); e.innerHTML = l ? `<i class="fa-solid fa-circle-check"></i> Selecionado: <b>${escaparHTML(l.titulo_principal || 'Sem título')}</b>` : ''; }
+    $('lcResultados')?.querySelectorAll('.lc-item').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === String(id))));
+}
+function lcIniciarUmaVez() {
+    const box = $('boxLivroAcervoChat'); if (!box || box.dataset.lc) return; box.dataset.lc = '1';
+    $('lcCriterio').innerHTML = Object.entries(LC_CRIT).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+    const f = () => lcRender(true);
+    $('lcBusca').addEventListener('input', () => { clearTimeout(lcTimer); lcTimer = setTimeout(f, 150); });
+    ['lcCriterio', 'lcTipo', 'lcIdioma'].forEach(i => $(i).addEventListener('change', f));
+    $('lcDisp').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; lcDisp = b.dataset.d; $('lcDisp').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); f(); });
+    $('lcLimpar').addEventListener('click', () => { $('lcBusca').value = ''; $('lcCriterio').value = 'all'; $('lcTipo').value = ''; $('lcIdioma').value = ''; lcDisp = 'todas'; $('lcDisp').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.d === 'todas')); f(); $('lcBusca').focus(); });
+    $('lcResultados').addEventListener('click', e => { if (e.target.closest('[data-mais]')) { lcLimite += 30; return lcRender(false); } const b = e.target.closest('.lc-item'); if (b) lcEscolher(b.dataset.id); });
+}
 function abrirModalSelecionarLivro() {
-    if (!chatAtivoSelecionado) return;
-    const select = document.getElementById('selectLivroAcervoChat');
-    if (select) {
-        select.innerHTML = '<option value="">Selecione um livro...</option>';
-        (acervoCompleto || []).forEach(l => {
-            const selected = Number(chatAtivoSelecionado.livro_atual_id) === Number(l.id) ? 'selected' : '';
-            select.innerHTML += `<option value="${l.id}" ${selected}>${escaparHTML(l.titulo_principal || l.tituloPrincipal || 'Sem título')}</option>`;
-        });
-    }
-    const modal = document.getElementById('modalSelecionarLivroChat');
-    if (modal) modal.classList.add('active');
+    if (!chatAtivoSelecionado) return; lcIniciarUmaVez();
+    const a = lcAcervo(), tipos = [...new Set(a.map(l => l.tipo_material || 'Livros'))].sort(), langs = [...new Set(a.map(l => l.codigo_idioma || 'po'))].sort();
+    $('lcTipo').innerHTML = '<option value="">Tipo de material: todos</option>' + tipos.map(x => `<option>${escaparHTML(x)}</option>`).join('');
+    $('lcIdioma').innerHTML = '<option value="">Idioma: todos</option>' + langs.map(x => `<option value="${escaparHTML(x)}">${escaparHTML(LC_IDIOMAS[x] || x)}</option>`).join('');
+    $('lcBusca').value = ''; $('lcCriterio').value = 'all'; lcDisp = 'todas'; $('lcDisp').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.d === 'todas'));
+    $('selectLivroAcervoChat').value = ''; lcEscolher(chatAtivoSelecionado.livro_atual_id || ''); lcRender(true);
+    const modal = $('modalSelecionarLivroChat'); if (modal) modal.classList.add('active');
+    setTimeout(() => $('lcBusca')?.focus(), 50);
 }
 
 function alternarOrigemLivroChat(origem) {

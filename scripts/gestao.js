@@ -20,13 +20,18 @@ function renderizarTabelaUsuarios() {
     const tbody = document.getElementById('tbUsuarios');
     if (!tbody) return;
     tbody.innerHTML = '';
+    const host = document.getElementById('usrBuscaHost');
+    if (host && !host._busca && window.BuscaUsuarios) host._busca = window.BuscaUsuarios.campos(host, () => renderizarTabelaUsuarios());
 
     if (!Array.isArray(listaUsuarios) || listaUsuarios.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Nenhum usuário cadastrado.</td></tr>`;
         return;
     }
 
-    listaUsuarios.forEach(u => {
+    const visiveis = host && host._busca ? window.BuscaUsuarios.filtrar(listaUsuarios, host._busca.estado()) : listaUsuarios;
+    if (host && host._busca) host._busca.info(`<b>${visiveis.length.toLocaleString('pt-BR')}</b> de ${listaUsuarios.length.toLocaleString('pt-BR')} usuário(s)`);
+    if (!visiveis.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Nenhum usuário encontrado.</td></tr>'; return; }
+    visiveis.forEach(u => {
         const cargoLower = (u.cargo || 'usuario').toLowerCase();
         const tr = document.createElement('tr');
         tr.innerHTML = `

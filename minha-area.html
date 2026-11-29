@@ -19,6 +19,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="scripts/script.js" defer></script>
     <script src="scripts/gestao.js" defer></script>
+    <script src="scripts/busca-usuarios.js" defer></script>
     <script src="scripts/chat.js" defer></script>
     <script src="scripts/minha-area.js" defer></script>
     <script src="scripts/leituras.js" defer></script>
@@ -129,16 +130,26 @@
 <div class="modal-overlay" id="modalNovoGrupo"><div class="modal-box"><span class="close-modal" onclick="fecharModal('modalNovoGrupo')">&times;</span>
     <h3><i class="fa-solid fa-users"></i> Novo Clube do Leitor</h3>
     <div class="form-group" style="margin:12px 0"><label for="txtNomeNovoGrupo">Nome do clube</label><input id="txtNomeNovoGrupo"></div>
-    <div id="listaMembrosParaGrupo" style="max-height:200px;overflow-y:auto;margin-bottom:12px"></div>
+    <div id="ucBuscaGrupo"></div>
+    <div id="listaMembrosParaGrupo" class="lc-lista" style="margin-bottom:12px"></div>
     <button class="btn btn-primary" onclick="confirmarCriacaoGrupo()">Criar clube</button></div></div>
 <div class="modal-overlay" id="modalNovoChatP2P"><div class="modal-box"><span class="close-modal" onclick="fecharModal('modalNovoChatP2P')">&times;</span>
     <h3><i class="fa-solid fa-user-plus"></i> Nova conversa</h3>
-    <div class="form-group" style="margin:12px 0"><label for="selectUsuarioP2P">Usuário</label><select id="selectUsuarioP2P"></select></div>
+    <div class="form-group" style="margin:12px 0"><label>Usuário</label><div id="ucBuscaP2P"></div><div id="ucListaP2P" class="lc-lista" role="listbox" aria-label="Resultados da busca"></div><input type="hidden" id="selectUsuarioP2P"><div id="ucEscolhidoP2P" class="lc-escolhido hidden" aria-live="polite"></div></div>
     <button class="btn btn-primary" onclick="confirmarCriacaoP2P()">Iniciar conversa</button></div></div>
 <div class="modal-overlay" id="modalSelecionarLivroChat"><div class="modal-box"><span class="close-modal" onclick="fecharModal('modalSelecionarLivroChat')">&times;</span>
     <h3><i class="fa-solid fa-book-bookmark"></i> Livro da leitura conjunta</h3>
     <div class="btn-group" style="margin:12px 0"><button id="btnAbaAcervoChat" class="btn btn-primary" onclick="alternarOrigemLivroChat('acervo')">Do acervo</button><button id="btnAbaForaChat" class="btn btn-outline" onclick="alternarOrigemLivroChat('fora')">Externo</button></div>
-    <div id="boxLivroAcervoChat" class="form-group"><select id="selectLivroAcervoChat"></select></div>
+    <div id="boxLivroAcervoChat" class="form-group">
+        <div class="busca-adv">
+            <div class="busca-linha"><select id="lcCriterio" aria-label="Critério de busca"></select><input type="text" id="lcBusca" placeholder="Digite o que procura…" autocomplete="off" aria-label="Buscar obra para a leitura conjunta"></div>
+            <div class="busca-filtros"><div class="chips" id="lcDisp"><button type="button" class="chip on" data-d="todas">Todas</button><button type="button" class="chip" data-d="disponivel">Disponíveis</button><button type="button" class="chip" data-d="emprestado">Emprestados</button></div><select id="lcTipo" aria-label="Tipo de material"></select><select id="lcIdioma" aria-label="Idioma"></select><button type="button" class="btn btn-outline btn-sm hidden" id="lcLimpar"><i class="fa-solid fa-xmark"></i> Limpar tudo</button></div>
+            <div class="hint" id="lcInfo"></div>
+        </div>
+        <div id="lcResultados" class="lc-lista" role="listbox" aria-label="Resultados da busca"></div>
+        <input type="hidden" id="selectLivroAcervoChat">
+        <div id="lcEscolhido" class="lc-escolhido hidden" aria-live="polite"></div>
+    </div>
     <div id="boxLivroForaChat" class="form-grid" style="display:none"><input id="txtLivroForaTitulo" placeholder="Título"><input id="txtLivroForaCapa" placeholder="URL da capa"><input id="numLivroForaPaginas" type="number" min="1" placeholder="Páginas"></div>
     <button class="btn btn-primary" style="margin-top:12px" onclick="salvarLivroLeituraConjunta()">Salvar</button></div></div>
 
