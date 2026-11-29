@@ -178,7 +178,7 @@ function populaSelectsEmprestimo() {
 
     if (selLivro && Array.isArray(acervoCompleto)) {
         selLivro.innerHTML = '<option value="">Selecione um exemplar...</option>';
-        acervoCompleto.filter(l => !l.em_lixeira).forEach(l => {
+        acervoCompleto.filter(l => !l.em_desbaste).forEach(l => {
             selLivro.innerHTML += `<option value="${l.id}">${escaparHTML(l.titulo_principal || l.tituloPrincipal)}</option>`;
         });
     }

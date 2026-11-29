@@ -157,6 +157,10 @@ function pgLer(texto, tabelas) {
 
 // ---------- Biblivre -> Venous ----------
 const dataBR = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : null; }, dataISO = s => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(s || ''); return m ? m[1] : null; };
+// datas para colunas do tipo DATE (o Postgres só aceita AAAA-MM-DD de forma segura; "13/12/2000" falha e "03/04/2000" viraria 4 de março)
+const brParaISO = v => { v = String(v ?? '').trim(); if (!v) return null; let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(v); if (m) { const d = +m[1], mo = +m[2]; return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${m[3]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null; }
+  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v); if (m) return m[0]; if (/^\d{5}$/.test(v)) return new Date(Date.UTC(1899, 11, 30) + +v * 864e5).toISOString().slice(0, 10); return null; };
+const numeroBR = v => { const t = String(v ?? '').replace(/[^\d,.\-]/g, ''); if (!t) return null; const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return isFinite(n) ? n : null; };
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e || '');
 async function lerBiblivre(arquivos) {                                                // arquivos: Map nome->{ler()} (b5bz) ; devolve tabelas necessárias
   const nomes = [...arquivos.keys()], data = nomes.filter(n => /(^|\/)(single|\w+)\.data\.b5b$/.test(n) && !/^global\./.test(n.split('/').pop())), meta = arquivos.has('backup.meta') ? JSON.parse(decodificar(await arquivos.get('backup.meta').ler())) : null;
@@ -169,13 +173,13 @@ function biblivreParaVenous(tab, o) {
   const acervo = [], refPorRecord = {}, refPorHolding = {};
   for (const r of recs) {
     const marc = marcRegistro(r.iso2709); if (!marc) continue; const base = marcParaAcervo(marc, r.material), hs = (porRec[r.id] || []).sort((a, b) => a.id - b.id);
-    const comum = { ...base, classificacao_geral: 'Geral', condicao_capa: 'Bom', em_lixeira: false, data_reg: dataISO(r.created), catalogador: 'Importado do Biblivre' };
+    const comum = { ...base, classificacao_geral: 'Geral', condicao_capa: 'Bom', em_desbaste: false, data_reg: dataISO(r.created), catalogador: 'Importado do Biblivre' };
     const ex = h => { const m = marcRegistro(h.iso2709); return { aq: m ? sub(m, '949', 'd') : '', local: m ? sub(m, '090', 'd') : '' }; };
     if (o.agrupar || !hs.length) {
-      const tombos = hs.map(h => h.accession_number).filter(Boolean), a = { ...comum, numero_tombo: tombos[0] || String(r.id).padStart(7, '0'), exemplares: Math.max(1, hs.length), data_aquisicao: (hs[0] && ex(hs[0]).aq) || dataBR(r.created), origem_id: `biblivre:rec:${r.id}` };
+      const tombos = hs.map(h => h.accession_number).filter(Boolean), a = { ...comum, numero_tombo: tombos[0] || String(r.id).padStart(7, '0'), exemplares: Math.max(1, hs.length), data_aquisicao: brParaISO(hs[0] && ex(hs[0]).aq) || dataISO(r.created), origem_id: `biblivre:rec:${r.id}` };
       if (tombos.length > 1) a.notas_gerais = [a.notas_gerais, 'Tombos dos exemplares: ' + tombos.join('; ')].filter(Boolean).join(' | ');
       acervo.push(a); refPorRecord[r.id] = a; hs.forEach(h => refPorHolding[h.id] = a);
-    } else hs.forEach(h => { const a = { ...comum, numero_tombo: h.accession_number, exemplares: 1, data_aquisicao: ex(h).aq || dataBR(h.created), origem_id: `biblivre:hold:${h.id}` }; acervo.push(a); refPorHolding[h.id] = a; refPorRecord[r.id] ||= a; });
+    } else hs.forEach(h => { const a = { ...comum, numero_tombo: h.accession_number, exemplares: 1, data_aquisicao: brParaISO(ex(h).aq) || dataISO(h.created), origem_id: `biblivre:hold:${h.id}` }; acervo.push(a); refPorHolding[h.id] = a; refPorRecord[r.id] ||= a; });
   }
   // usuários
   const vals = {}; t('users_values').forEach(v => { if (v.value) (vals[v.user_id] ||= {})[v.key] = v.value; }); const usados = new Set(), emails = new Set(), usuarios = [], porId = {}, credenciais = [], ignoradosUsuarios = [];
@@ -191,7 +195,7 @@ function biblivreParaVenous(tab, o) {
   const lend = t('lendings'), prox = {}; lend.forEach(l => { if (l.previous_lending_id) prox[l.previous_lending_id] = l; }); const emprestimos = [];
   for (const raiz of lend.filter(l => !l.previous_lending_id)) {
     let ult = raiz, n = 0; while (prox[ult.id] && n++ < 200) ult = prox[ult.id]; const livro = refPorHolding[raiz.holding_id], usr = porId[raiz.user_id], ativo = !ult.return_date; if (!livro || !usr) continue; if (!ativo && !o.historico) continue;
-    emprestimos.push({ _livro: livro, _usuario: usr, data_emprestimo: new Date(String(raiz.created).replace(' ', 'T') + 'Z').toISOString(), data_devolucao_prevista: dataISO(ult.expected_return_date), status: ativo ? 'Ativo' : 'Devolvido' });
+    emprestimos.push({ _livro: livro, _usuario: usr, data_emprestimo: new Date(String(raiz.created).replace(' ', 'T') + 'Z').toISOString(), data_devolucao_prevista: dataISO(ult.expected_return_date), data_devolucao_real: ativo ? null : new Date(String(ult.return_date).replace(' ', 'T') + 'Z').toISOString(), status: ativo ? 'Ativo' : 'Devolvido' });
   }
   const reservas = t('reservations').map(r => ({ _livro: refPorRecord[r.record_id], _usuario: porId[r.user_id], data_reserva: new Date(String(r.created).replace(' ', 'T') + 'Z').toISOString(), status: dataISO(r.expires) >= hoje ? 'Pendente' : 'Cancelada' })).filter(r => r._livro && r._usuario);
   return { acervo, usuarios, emprestimos, reservas, credenciais, ignoradosUsuarios: ignoradosUsuarios.length, exemplaresTotal: hold.length };
@@ -205,7 +209,7 @@ function mapearColunas(cabecalho, destino) {
 }
 function linhasParaObjetos(linhas, mapa, destino) {
   const out = []; for (const r of linhas) { const o = {}; mapa.forEach((c, i) => { if (c && r[i] !== undefined && String(r[i]).trim() !== '') o[c] = String(r[i]).trim(); }); if (!Object.keys(o).length) continue;
-    if (destino === 'acervo') { if (!o.titulo_principal) continue; o.exemplares = parseInt(o.exemplares, 10) || 1; if (o.numero_paginas) o.numero_paginas = parseInt(o.numero_paginas, 10) || null; o.tipo_material ||= 'Livros'; o.codigo_idioma = IDIOMAS[slug(o.codigo_idioma || '').slice(0, 3)] || (o.codigo_idioma ? slug(o.codigo_idioma).slice(0, 2) : 'po'); o.classificacao_geral = 'Geral'; o.condicao_capa = 'Bom'; o.em_lixeira = false; o.catalogador = 'Importado de planilha'; o.data_reg = new Date().toISOString().slice(0, 10); }
+    if (destino === 'acervo') { if (!o.titulo_principal) continue; o.data_aquisicao = brParaISO(o.data_aquisicao); if (o.preco !== undefined) o.preco = numeroBR(o.preco); if (!o.data_aquisicao) delete o.data_aquisicao; o.exemplares = parseInt(o.exemplares, 10) || 1; if (o.numero_paginas) o.numero_paginas = parseInt(o.numero_paginas, 10) || null; o.tipo_material ||= 'Livros'; o.codigo_idioma = IDIOMAS[slug(o.codigo_idioma || '').slice(0, 3)] || (o.codigo_idioma ? slug(o.codigo_idioma).slice(0, 2) : 'po'); o.classificacao_geral = 'Geral'; o.condicao_capa = 'Bom'; o.em_desbaste = false; o.catalogador = 'Importado de planilha'; o.data_reg = new Date().toISOString().slice(0, 10); }
     else { if (!o.nome) continue; o.cargo = ['usuario', 'estagiario', 'bibliotecario'].includes(slug(o.cargo)) ? slug(o.cargo) : 'usuario'; o.presencial_validado = true; }
     out.push(o); } return out;
 }
@@ -229,6 +233,6 @@ async function detectar(nome, buf) {
   return { tipo: 'tabela', linhas: csvParse(txt).linhas, delimitador: csvParse(txt).delimitador };
 }
 
-const API = { decodificar, bytes, lerZip, criarZip, csvParse, csvTexto, objetosParaLinhas, xlsxLer, xlsxCriar, marcLer, marcRegistro, marcEscrever, marcXmlLer, marcXmlEscrever, marcParaAcervo, acervoParaMarc, pgLer, lerBiblivre, biblivreParaVenous, CAMPOS, mapearColunas, linhasParaObjetos, detectar, slug, crc32, TIPOS };
+const API = { brParaISO, numeroBR, decodificar, bytes, lerZip, criarZip, csvParse, csvTexto, objetosParaLinhas, xlsxLer, xlsxCriar, marcLer, marcRegistro, marcEscrever, marcXmlLer, marcXmlEscrever, marcParaAcervo, acervoParaMarc, pgLer, lerBiblivre, biblivreParaVenous, CAMPOS, mapearColunas, linhasParaObjetos, detectar, slug, crc32, TIPOS };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.VenousIO = API;
 })();

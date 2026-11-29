@@ -76,7 +76,7 @@ async function relatorios() {
   let emp = [], posts = []; if (sb()) { try { emp = (await sb().from('emprestimos').select('data_emprestimo,status')).data || []; } catch (_) {} } else emp = listaEmprestimos || [];
   const des = window.carregarDesbastesHub ? await window.carregarDesbastesHub() : []; const MOT = window.MOTIVOS_DESBASTE || {};
   try { if (!sb()) throw 0; const r = await sb().from('feed_posts').select('id,created_at'); if (r.error) throw 0; posts = r.data || []; } catch (_) { try { posts = JSON.parse(localStorage.getItem('venous_feed_local')) || []; } catch (e) { posts = []; } }
-  const livros = (acervoCompleto || []).filter(l => !l.em_lixeira), us = listaUsuarios || [], res = listaReservas || [], dv = des.filter(d => d.status !== 'revertido');
+  const livros = (acervoCompleto || []).filter(l => !l.em_desbaste), us = listaUsuarios || [], res = listaReservas || [], dv = des.filter(d => d.status !== 'revertido');
   const dataL = l => l.data_aquisicao || l.created_at, noPer = d => { const x = parse(d); return x && x >= cut; };
   const entradas = serie(livros, dataL, ms), novos = serie(us, u => u.created_at, ms), emps = serie(emp, e => e.data_emprestimo, ms), desm = serie(dv, d => d.created_at, ms);
   const atraso = (listaEmprestimos || []).filter(e => e.data_devolucao_prevista && new Date(String(e.data_devolucao_prevista).slice(0, 10) + 'T23:59:59') < new Date()).length;

@@ -1,7 +1,7 @@
 // Venous • Catalogação (hub): empréstimos, reservas e desbaste (nuvem)
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = v => escaparHTML(v);
-const tit = l => l.titulo_principal || l.tituloPrincipal || 'Sem título', aut = l => l.nome_pessoal || l.autor_entidade || '', ativos = () => (acervoCompleto || []).filter(l => !l.em_lixeira);
+const tit = l => l.titulo_principal || l.tituloPrincipal || 'Sem título', aut = l => l.nome_pessoal || l.autor_entidade || '', ativos = () => (acervoCompleto || []).filter(l => !l.em_desbaste);
 const fmt = d => d ? new Date(d).toLocaleDateString('pt-BR') : '-', pad = n => String(n).padStart(2, '0'), isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fimDia = s => new Date(String(s).slice(0, 10) + 'T23:59:59'), atrasado = e => !!e.data_devolucao_prevista && fimDia(e.data_devolucao_prevista) < new Date(), diasPara = e => Math.ceil((fimDia(e.data_devolucao_prevista) - new Date()) / 864e5);
 const capaHtml = l => l.capa_url ? `<img class="cv" src="${esc(l.capa_url)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="cv"><i class="fa-solid fa-book"></i></div>';
@@ -116,9 +116,9 @@ async function confirmarDesbaste() {
   const reg = { livro_id: l.id, tombo: l.numero_tombo || '', titulo: tit(l), autor: aut(l), cdd: l.classificacao_cdd || '', capa_url: l.capa_url || null, motivo: motDes, destino: (motDes === 'permuta' || motDes === 'doacao') ? $('#desDestino').value.trim() : null, observacao: $('#desObs').value.trim() || null, responsavel: usuarioAtual.nome, responsavel_id: usuarioAtual.id, status: 'desbastado' };
   if (!desLocal) {
     const { data, error } = await supabaseClient.from('desbastes').insert([reg]).select().single(); if (error) { btn.disabled = false; return toast('Erro ao arquivar: ' + error.message, 'erro'); }
-    DES.unshift(data); const r = await supabaseClient.from('acervo').update({ em_lixeira: true }).eq('id', l.id); if (r.error) toast('Registro salvo, mas o livro não saiu do acervo: ' + r.error.message, 'erro');
+    DES.unshift(data); const r = await supabaseClient.from('acervo').update({ em_desbaste: true }).eq('id', l.id); if (r.error) toast('Registro salvo, mas o livro não saiu do acervo: ' + r.error.message, 'erro');
   } else { DES.unshift({ ...reg, id: Date.now(), created_at: new Date().toISOString() }); salvarDes(); }
-  l.em_lixeira = true; $('#modalDesbaste').classList.remove('active'); renderDes(); desBuscar(); toast('Livro desbastado e arquivado na nuvem.');
+  l.em_desbaste = true; $('#modalDesbaste').classList.remove('active'); renderDes(); desBuscar(); toast('Livro desbastado e arquivado na nuvem.');
 }
 function renderDes() {
   if (!$('#desBody')) return; const f = $('#desFMot').value, q = $('#desFQ').value.toLowerCase(), per = $('#desFPer').value, lim = per === 'todos' ? 0 : Date.now() - Number(per) * 864e5;
@@ -129,8 +129,8 @@ function renderDes() {
 }
 async function reverterDes(id) {
   const d = DES.find(x => String(x.id) === String(id)); if (!d || !await confirmarAcao('Devolver livro ao acervo?', 'O livro volta a ficar disponível; o registro fica marcado como "Devolvido ao acervo" e sai das estatísticas.', 'Devolver')) return;
-  if (!desLocal) { await supabaseClient.from('desbastes').update({ status: 'revertido' }).eq('id', d.id); await supabaseClient.from('acervo').update({ em_lixeira: false }).eq('id', d.livro_id); }
-  d.status = 'revertido'; salvarDes(); const l = (acervoCompleto || []).find(x => +x.id === +d.livro_id); if (l) l.em_lixeira = false; renderDes(); toast('Livro devolvido ao acervo.');
+  if (!desLocal) { await supabaseClient.from('desbastes').update({ status: 'revertido' }).eq('id', d.id); await supabaseClient.from('acervo').update({ em_desbaste: false }).eq('id', d.livro_id); }
+  d.status = 'revertido'; salvarDes(); const l = (acervoCompleto || []).find(x => +x.id === +d.livro_id); if (l) l.em_desbaste = false; renderDes(); toast('Livro devolvido ao acervo.');
 }
 function exportarDes() {
   const c = s => `"${String(s ?? '').replace(/"/g, '""')}"`, rows = [['Data', 'Tombo', 'Título', 'Autor', 'CDD', 'Motivo', 'Destino', 'Observação', 'Responsável', 'Status'], ...DES.map(d => [fmt(d.created_at), d.tombo, d.titulo, d.autor, d.cdd, (MOT[d.motivo] || [d.motivo])[0], d.destino, d.observacao, d.responsavel, d.status])];

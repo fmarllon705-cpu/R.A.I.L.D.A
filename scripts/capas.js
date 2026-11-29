@@ -57,7 +57,7 @@ async function lote(livros, o, cb) {
 // ---------- Painel de busca em lote (Gestão › Dados) ----------
 let parar = false, rodando = false;
 function painel(root) {
-  const ativos = () => (typeof acervoCompleto !== 'undefined' ? acervoCompleto : []).filter(l => !l.em_lixeira), semCapa = () => ativos().filter(l => !l.capa_url), comIsbn = () => semCapa().filter(l => isbns(l).length).length;
+  const ativos = () => (typeof acervoCompleto !== 'undefined' ? acervoCompleto : []).filter(l => !l.em_desbaste), semCapa = () => ativos().filter(l => !l.capa_url), comIsbn = () => semCapa().filter(l => isbns(l).length).length;
   const chave = localStorage.getItem('venous_google_key') || '';
   root.innerHTML = `<div class="box"><h4><i class="fa-solid fa-image"></i> Capas dos livros</h4>
     <p class="muted" style="font-size:.85rem">O backup do Biblivre <b>não traz capas</b> (só fotos de leitores), por isso elas são buscadas na internet. Cada livro passa por vários métodos, na ordem, até achar uma imagem válida — inclusive os que não têm ISBN.</p>

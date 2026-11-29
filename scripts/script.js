@@ -138,13 +138,13 @@ function atualizarInterfacePermissoes() {
     const tabCirculacao = document.getElementById('tabNavCirculacao');
     const tabCatalogacao = document.getElementById('tabNavCatalogacao');
     const tabUsuarios = document.getElementById('tabNavUsuarios');
-    const tabLixeira = document.getElementById('tabNavLixeira');
+    const tabDesbaste = document.getElementById('tabNavDesbaste');
 
     if (tabPerfil) tabPerfil.style.display = isLogado ? 'flex' : 'none';
     if (tabCirculacao) tabCirculacao.style.display = isEstagiarioOuAdmin ? 'flex' : 'none';
     if (tabCatalogacao) tabCatalogacao.style.display = isEstagiarioOuAdmin ? 'flex' : 'none';
     if (tabUsuarios) tabUsuarios.style.display = isAdmin ? 'flex' : 'none';
-    if (tabLixeira) tabLixeira.style.display = isAdmin ? 'flex' : 'none';
+    if (tabDesbaste) tabDesbaste.style.display = isAdmin ? 'flex' : 'none';
 
     const lockCat = document.getElementById('lockCatalogacao');
     const contentCat = document.getElementById('contentCatalogacao');
@@ -156,8 +156,8 @@ function atualizarInterfacePermissoes() {
     if (lockUsr) lockUsr.style.display = isAdmin ? 'none' : 'block';
     if (contentUsr) contentUsr.style.display = isAdmin ? 'block' : 'none';
 
-    const lockLix = document.getElementById('lockLixeira');
-    const contentLix = document.getElementById('contentLixeira');
+    const lockLix = document.getElementById('lockDesbaste');
+    const contentLix = document.getElementById('contentDesbaste');
     if (lockLix) lockLix.style.display = isAdmin ? 'none' : 'block';
     if (contentLix) contentLix.style.display = isAdmin ? 'block' : 'none';
 }
@@ -186,8 +186,8 @@ function trocarAba(abaId) {
         if (typeof populaSelectsEmprestimo === 'function') populaSelectsEmprestimo();
         if (typeof carregarEmprestimos === 'function') carregarEmprestimos();
         if (typeof carregarReservas === 'function') carregarReservas();
-    } else if (abaId === 'lixeira' && typeof renderizarLixeira === 'function') {
-        renderizarLixeira();
+    } else if (abaId === 'desbaste' && typeof renderizarDesbaste === 'function') {
+        renderizarDesbaste();
     }
 }
 
@@ -298,10 +298,10 @@ async function carregarAcervo() {
     }
 
     acervoCompleto = dados;
-    const acervoAtivo = acervoCompleto.filter(l => !l.em_lixeira);
+    const acervoAtivo = acervoCompleto.filter(l => !l.em_desbaste);
     renderizarTabelaAcervo(acervoAtivo);
     renderizarCarrosseis(acervoAtivo);
-    chamar('renderizarLixeira');
+    chamar('renderizarDesbaste');
     chamar('populaSelectsEmprestimo');
 
     chamar('popularSelectEtiquetas');
@@ -344,8 +344,8 @@ function renderizarTabelaAcervo(lista) {
             ? `<button class="acervo-btn-action" onclick="editarLivro(${livro.id})"><i class="fa-solid fa-pen-to-square"></i> Editar</button>`
             : '';
 
-        const btnMoverLixeira = isAdmin 
-            ? `<button class="acervo-btn-action" style="color:var(--accent-red);" onclick="moverParaLixeira(${livro.id})"><i class="fa-solid fa-trash-can"></i> Lixeira</button>`
+        const btnMoverDesbaste = isAdmin 
+            ? `<button class="acervo-btn-action" style="color:var(--accent-red);" onclick="moverParaDesbaste(${livro.id})"><i class="fa-solid fa-trash-can"></i> Desbaste</button>`
             : '';
 
         itemRow.innerHTML = `
@@ -366,7 +366,7 @@ function renderizarTabelaAcervo(lista) {
                     <button class="acervo-btn-action" style="${favColor}" onclick="alternarFavorito(${livro.id})"><i class="${favIconClass}"></i> Favoritar</button>
                     <button class="acervo-btn-action" onclick="verCIP(${livro.id})"><i class="fa-solid fa-id-card"></i> CIP / Resenhas</button>
                     ${btnEditar}
-                    ${btnMoverLixeira}
+                    ${btnMoverDesbaste}
                 </div>
             </div>
         `;
@@ -415,7 +415,7 @@ function filtrarAcervo() {
 
 function filtrarAcervoAgora() {
     const termo = (document.getElementById('txtBusca')?.value ?? '').toLowerCase().trim();
-    const acervoAtivo = acervoCompleto.filter(l => !l.em_lixeira);
+    const acervoAtivo = acervoCompleto.filter(l => !l.em_desbaste);
     
     const filtrados = acervoAtivo.filter(l => {
         const tit = (l.titulo_principal || l.tituloPrincipal || '').toLowerCase();

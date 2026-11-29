@@ -38,9 +38,9 @@ function localmente(q, crit, l) {
 }
 window.filtrarAcervoAgora = async function () {
   const meu = ++seq, q = ($('#txtBusca')?.value || '').trim(), crit = $('#buscaCriterio')?.value || 'all', tipo = $('#filtroTipo')?.value || '', idioma = $('#filtroIdioma')?.value || '';
-  const todos = (typeof acervoCompleto !== 'undefined' ? acervoCompleto : []).filter(l => !l.em_lixeira); let lista;
+  const todos = (typeof acervoCompleto !== 'undefined' ? acervoCompleto : []).filter(l => !l.em_desbaste); let lista;
   const srv = await consultar(q, crit, tipo, idioma); if (meu !== seq) return;      // ignora respostas antigas
-  if (srv) { const ids = new Set(srv.map(d => +d.id)); lista = todos.filter(l => ids.has(+l.id)); srv.forEach(d => { if (!d.em_lixeira && !todos.some(l => +l.id === +d.id)) lista.push(d); }); }
+  if (srv) { const ids = new Set(srv.map(d => +d.id)); lista = todos.filter(l => ids.has(+l.id)); srv.forEach(d => { if (!d.em_desbaste && !todos.some(l => +l.id === +d.id)) lista.push(d); }); }
   else lista = todos.filter(l => localmente(q, crit, l) && (!tipo || (l.tipo_material || 'Livros') === tipo) && (!idioma || (l.codigo_idioma || 'po') === idioma));
   if (disp !== 'todas') lista = lista.filter(l => disponivel(l) === (disp === 'disponivel'));
   const f = [q && `${CRITERIOS[crit]}: “${q}”`, disp !== 'todas' && (disp === 'disponivel' ? 'Disponíveis' : 'Emprestados'), tipo, idioma && (IDIOMAS[idioma] || idioma)].filter(Boolean), home = !f.length;
@@ -51,7 +51,7 @@ window.filtrarAcervoAgora = async function () {
   if ($('#btnLimparBusca')) $('#btnLimparBusca').classList.toggle('hidden', !f.length);
 };
 function opcoes() {
-  const a = (typeof acervoCompleto !== 'undefined' ? acervoCompleto : []).filter(l => !l.em_lixeira), tipos = [...new Set(a.map(l => l.tipo_material || 'Livros'))].sort(), langs = [...new Set(a.map(l => l.codigo_idioma || 'po'))].sort();
+  const a = (typeof acervoCompleto !== 'undefined' ? acervoCompleto : []).filter(l => !l.em_desbaste), tipos = [...new Set(a.map(l => l.tipo_material || 'Livros'))].sort(), langs = [...new Set(a.map(l => l.codigo_idioma || 'po'))].sort();
   const t = $('#filtroTipo'), i = $('#filtroIdioma'), tv = t.value, iv = i.value;
   t.innerHTML = '<option value="">Tipo de material: todos</option>' + tipos.map(x => `<option>${esc(x)}</option>`).join(''); i.innerHTML = '<option value="">Idioma: todos</option>' + langs.map(x => `<option value="${esc(x)}">${esc(IDIOMAS[x] || x)}</option>`).join(''); t.value = tv; i.value = iv;
 }
@@ -68,7 +68,7 @@ function iniciar() {
   const abrirCip = e => { const el = e.target.closest('.capa-link'); if (!el) return; if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); verCIP(+el.dataset.cip); };   // clicar/tocar na capa (ou Enter/Espaço) abre a CIP
   $('#visaoCapasAcervo')?.addEventListener('click', abrirCip); $('#visaoCapasAcervo')?.addEventListener('keydown', abrirCip);
   document.addEventListener('click', e => {
-    if (e.target.closest('#btnOutras,#btnOutrasTopo')) { sortear((acervoCompleto || []).filter(l => !l.em_lixeira)); filtrarAcervoAgora(); $('.busca-adv')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (e.target.closest('#btnOutras,#btnOutrasTopo')) { sortear((acervoCompleto || []).filter(l => !l.em_desbaste)); filtrarAcervoAgora(); $('.busca-adv')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     else if (e.target.closest('#btnMais')) { limite += 50; filtrarAcervoAgora(); }
   });
   window.alternarVisaoAcervo = modo => {

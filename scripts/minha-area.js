@@ -145,7 +145,7 @@ function renderFeed() {
   const f = $('fFiltro').value, o = $('fOrdem').value; let v = posts.filter(visivel).filter(p => f === 'todos' || (f === 'meus' ? +p.usuario_id === +eu().id : p.tipo === f));
   if (o === 'populares') v = [...v].sort((a, b) => ((b.curtidas || []).length * 2 + (b.comentarios || []).length) - ((a.curtidas || []).length * 2 + (a.comentarios || []).length));
   $('feedLista').innerHTML = v.length ? v.slice(0, limite).map(cardPost).join('') + (v.length > limite ? '<button class="btn btn-outline" data-act="mais-posts" style="width:100%">Carregar mais</button>' : '') : '<div class="empty"><i class="fa-solid fa-feather"></i>Nenhuma publicação por aqui ainda.<br>Seja o primeiro a compartilhar uma leitura!</div>';
-  $('feedModo').innerHTML = local ? '<i class="fa-solid fa-circle-info"></i> Modo local: posts visíveis só neste navegador. Execute <b>supabase_feed.sql</b> para ativar o feed compartilhado.' : '';
+  $('feedModo').innerHTML = local ? '<i class="fa-solid fa-circle-info"></i> Modo local: posts visíveis só neste navegador. Execute <b>sql/03_feed.sql</b> para ativar o feed compartilhado.' : '';
 }
 
 // ---------- Favoritos, reservas, resumo ----------

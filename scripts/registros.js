@@ -370,7 +370,7 @@ async function salvarRegistroAcervo(event, isAtualizacao = false) {
         tipo_aquisicao: getValue('tipo_aquisicao'),
         preco: getValue('preco'),
         condicao_capa: getValue('condicao_capa') || 'Bom',
-        em_lixeira: false,
+        em_desbaste: false,
         updated_at: new Date().toISOString()
     };
 
@@ -588,7 +588,7 @@ function atribuirProximoTombo() {
 
     if (typeof acervoCompleto !== 'undefined' && Array.isArray(acervoCompleto)) {
         const registrosAno = acervoCompleto.filter(l => {
-            if (l.em_lixeira) return false;
+            if (l.em_desbaste) return false;
             const dataReg = l.data_reg || '';
             return dataReg.includes(String(anoAtual));
         });
@@ -694,35 +694,35 @@ function fecharModalCIP() {
     if (modalCIP) modalCIP.classList.remove('active');
 }
 
-async function moverParaLixeira(id) {
+async function moverParaDesbaste(id) {
     if (typeof usuarioAtual === 'undefined' || usuarioAtual.cargo !== 'bibliotecario') {
-        alert('Apenas bibliotecários podem mover itens para a lixeira.');
+        alert('Apenas bibliotecários podem mover itens para o desbaste.');
         return;
     }
 
-    if (confirm('Deseja mover este registro para a lixeira?')) {
+    if (confirm('Deseja mover este registro para o desbaste?')) {
         if (typeof supabaseClient !== 'undefined' && supabaseClient) {
-            await supabaseClient.from('acervo').update({ em_lixeira: true }).eq('id', id);
+            await supabaseClient.from('acervo').update({ em_desbaste: true }).eq('id', id);
         }
-        alert('Item movido para a lixeira.');
+        alert('Item movido para o desbaste.');
         if (typeof carregarAcervo === 'function') carregarAcervo();
     }
 }
 
-function renderizarLixeira() {
-    const tbody = document.getElementById('tbLixeiraBody');
+function renderizarDesbaste() {
+    const tbody = document.getElementById('tbDesbasteBody');
     if (!tbody) return;
     tbody.innerHTML = '';
 
     if (typeof acervoCompleto === 'undefined' || !Array.isArray(acervoCompleto)) return;
 
-    const lixeira = acervoCompleto.filter(l => l.em_lixeira);
-    if (lixeira.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Nenhum livro na lixeira.</td></tr>';
+    const desbaste = acervoCompleto.filter(l => l.em_desbaste);
+    if (desbaste.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Nenhum livro no desbaste.</td></tr>';
         return;
     }
 
-    lixeira.forEach(livro => {
+    desbaste.forEach(livro => {
         const capaSrc = livro.capa_url || '';
         const imgHtml = capaSrc ? `<img src="${escaparHTML(capaSrc)}" style="height:40px; border-radius:4px;">` : '-';
         const tr = document.createElement('tr');
@@ -733,10 +733,10 @@ function renderizarLixeira() {
             <td>${escaparHTML(livro.numero_tombo || '-')}</td>
             <td>${escaparHTML(livro.classificacao_cdd || '-')}</td>
             <td style="display:flex; gap:6px;">
-                <button class="btn btn-primary" style="padding:2px 6px; font-size:0.75rem;" onclick="restaurarDaLixeira(${livro.id})">
+                <button class="btn btn-primary" style="padding:2px 6px; font-size:0.75rem;" onclick="restaurarDoDesbaste(${livro.id})">
                     <i class="fa-solid fa-rotate-left"></i> Restaurar
                 </button>
-                <button class="btn btn-danger" style="padding:2px 6px; font-size:0.75rem;" onclick="excluirDefinitivamenteDaLixeira(${livro.id})">
+                <button class="btn btn-danger" style="padding:2px 6px; font-size:0.75rem;" onclick="excluirDefinitivamenteDoDesbaste(${livro.id})">
                     <i class="fa-solid fa-trash-can"></i> Excluir
                 </button>
             </td>
@@ -745,17 +745,17 @@ function renderizarLixeira() {
     });
 }
 
-async function restaurarDaLixeira(id) {
+async function restaurarDoDesbaste(id) {
     if (typeof supabaseClient !== 'undefined' && supabaseClient) {
-        await supabaseClient.from('acervo').update({ em_lixeira: false }).eq('id', id);
+        await supabaseClient.from('acervo').update({ em_desbaste: false }).eq('id', id);
     }
     alert('Item restaurado com sucesso!');
     if (typeof carregarAcervo === 'function') carregarAcervo();
 }
 
-async function excluirDefinitivamenteDaLixeira(id) {
+async function excluirDefinitivamenteDoDesbaste(id) {
     if (typeof usuarioAtual === 'undefined' || usuarioAtual.cargo !== 'bibliotecario') {
-        alert('Apenas bibliotecários podem excluir definitivamente itens da lixeira.');
+        alert('Apenas bibliotecários podem excluir definitivamente itens do desbaste.');
         return;
     }
 
@@ -944,7 +944,7 @@ function popularSelectEtiquetas() {
     let optionsHtml = '';
 
     if (Array.isArray(acervoCompleto)) {
-        const obrasAtivas = acervoCompleto.filter(l => !l.em_lixeira);
+        const obrasAtivas = acervoCompleto.filter(l => !l.em_desbaste);
 
         if (obrasAtivas.length === 0) {
             optionsHtml = '<option value="">Nenhuma obra cadastrada no acervo...</option>';

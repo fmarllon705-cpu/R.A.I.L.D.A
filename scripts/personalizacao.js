@@ -49,7 +49,7 @@ function desenhar() {
 function msg(t, erro) { const m = $('#pzMsg'); m.textContent = t; m.style.color = erro ? 'var(--accent-red)' : ''; }
 async function rpc(nome, args) {
   const sb = window.supabaseClient; if (!sb) { return { local: true }; }
-  const { error } = await sb.rpc(nome, args); if (error) throw new Error(/function|does not exist|schema cache/i.test(error.message) ? 'Funções do servidor ausentes: execute supabase_updates.sql.' : error.message); return {};
+  const { error } = await sb.rpc(nome, args); if (error) throw new Error(/function|does not exist|schema cache/i.test(error.message) ? 'Funções do servidor ausentes: execute sql/06_personalizacao_leituras_storage.sql.' : error.message); return {};
 }
 async function salvar() {
   if (!ehBibliotecario()) return; const senha = $('#pzSenha').value; if (!senha) return msg('Informe sua senha para confirmar.', true);
