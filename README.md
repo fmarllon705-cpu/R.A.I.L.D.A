@@ -1,3 +1,15 @@
+## Licença
+
+Copyright (C) 2026 Marllon Ferreira Malcher
+
+Este programa é software livre: você pode redistribuí-lo e/ou modificá-lo
+sob os termos da GNU Affero General Public License, conforme publicada pela
+Free Software Foundation, na versão 3 da Licença.
+
+Este programa é distribuído na esperança de que seja útil, mas SEM NENHUMA
+GARANTIA; sem sequer a garantia implícita de COMERCIALIZAÇÃO ou ADEQUAÇÃO A
+UM PROPÓSITO ESPECÍFICO. Veja o arquivo LICENSE para mais detalhes.
+
 <div align="center">
 
 # R.A.I.L.D.A
