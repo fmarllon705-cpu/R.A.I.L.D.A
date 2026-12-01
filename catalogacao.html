@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap-utilities.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="scripts/style.css">
     <link rel="stylesheet" href="scripts/header.css">
+    <link rel="stylesheet" href="scripts/scanner.css">
     <link rel="stylesheet" href="scripts/notificacoes.css">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" defer crossorigin="anonymous"></script>
     <script src="scripts/tema.js"></script>
@@ -24,6 +25,7 @@
     <!-- Dependências JS -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" defer></script>
+    <script src="scripts/scanner.js" defer></script>
     <script src="scripts/script.js" defer></script>
     <script src="scripts/registros.js" defer></script>
     <script src="scripts/gestao.js" defer></script>
@@ -98,14 +100,14 @@
                 <div class="emp-grid">
                     <div class="card"><div class="card-header"><span class="card-title"><i class="fa-solid fa-hand-holding-hand"></i> Novo empréstimo</span></div>
                         <form id="formEmprestimo" onsubmit="registrarEmprestimo(event)" novalidate>
-                            <div class="field"><label for="empBuscaLivro">1 · Livro</label><div id="empLivroSel"></div><input id="empBuscaLivro" autocomplete="off" placeholder="Título, autor ou tombo…"><div class="sugs" id="empSugLivro"></div><input type="hidden" id="selectLivroEmprestimo"></div>
+                            <div class="field"><label for="empBuscaLivro">1 · Livro</label><div id="empLivroSel"></div><input id="empBuscaLivro" autocomplete="off" placeholder="Título, autor, ISBN ou tombo…"><div class="sugs" id="empSugLivro"></div><input type="hidden" id="selectLivroEmprestimo"></div>
                             <div class="field"><label for="empBuscaUsr">2 · Leitor</label><div id="empUsrSel"></div><input id="empBuscaUsr" autocomplete="off" placeholder="Nome, e-mail ou usuário…"><div class="sugs" id="empSugUsr"></div><input type="hidden" id="selectUsuarioEmprestimo"></div>
                             <div class="field"><label for="dataDevolucaoPrevista">3 · Prazo de devolução</label><div class="chips" id="empPrazos"></div><input type="date" id="dataDevolucaoPrevista" required></div>
                             <div class="hint hidden" id="empResumo"></div>
                             <button type="submit" class="btn btn-primary" id="btnEmp" style="width:100%" disabled><i class="fa-solid fa-key"></i> Confirmar empréstimo</button>
                         </form></div>
                     <div class="card"><div class="card-header"><span class="card-title"><i class="fa-solid fa-list-check"></i> Empréstimos ativos</span></div>
-                        <div class="toolbar"><input id="empFiltroQ" type="search" placeholder="Buscar livro ou leitor…"><div class="chips" id="empChips"><button class="chip on" data-f="todos">Todos</button><button class="chip" data-f="prazo">No prazo</button><button class="chip" data-f="breve">Vencem logo</button><button class="chip" data-f="atraso">Atrasados</button></div></div>
+                        <div class="toolbar"><input id="empFiltroQ" type="search" placeholder="Livro, ISBN, tombo ou leitor…"><div class="chips" id="empChips"><button class="chip on" data-f="todos">Todos</button><button class="chip" data-f="prazo">No prazo</button><button class="chip" data-f="breve">Vencem logo</button><button class="chip" data-f="atraso">Atrasados</button></div></div>
                         <div class="table-responsive"><table><thead><tr><th>Livro</th><th>Leitor</th><th>Devolução</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="tabelaEmprestimosBody"><tr><td colspan="5">Nenhum empréstimo ativo.</td></tr></tbody></table></div></div>
                 </div>
             </div>
@@ -120,7 +122,7 @@
             <div id="subTabContentDesbaste" class="sub-tab-pane" style="display:none">
                 <div class="des-hero"><i class="fa-solid fa-cloud-arrow-up"></i><div><h3>Desbaste do acervo</h3><p>Todo livro retirado do acervo é arquivado na nuvem com motivo e observação. O registro permanece para estatísticas, mesmo depois da retirada.</p></div></div>
                 <div class="card"><div class="card-header"><span class="card-title"><i class="fa-solid fa-magnifying-glass"></i> 1 · Localizar o livro</span><a class="btn btn-outline btn-sm" href="desbaste.html"><i class="fa-solid fa-trash-can"></i> Desbaste de exclusões</a></div>
-                    <input id="desBusca" type="search" autocomplete="off" placeholder="Título, autor ou tombo…" style="width:100%"><div id="desResultados" style="margin-top:8px"></div></div>
+                    <input id="desBusca" type="search" autocomplete="off" placeholder="Título, autor, ISBN ou tombo…" style="width:100%"><div id="desResultados" style="margin-top:8px"></div></div>
                 <div class="kpis" id="desStats"></div>
                 <div class="card"><div class="card-header"><span class="card-title"><i class="fa-solid fa-cloud"></i> Histórico de desbaste</span><button class="btn btn-outline btn-sm" id="desExport"><i class="fa-solid fa-file-csv"></i> Exportar CSV</button></div>
                     <div class="toolbar"><input id="desFQ" type="search" placeholder="Buscar título, tombo ou destino…"><select id="desFMot"><option value="">Todos os motivos</option><option value="espaco">Falta de espaço</option><option value="desatualizado">Desatualizado</option><option value="avariado">Avariado</option><option value="permuta">Permuta</option><option value="doacao">Doação</option></select><select id="desFPer"><option value="todos">Todo o período</option><option value="30">Últimos 30 dias</option><option value="180">Últimos 6 meses</option><option value="365">Últimos 12 meses</option></select></div>

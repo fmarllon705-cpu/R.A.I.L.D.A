@@ -56,7 +56,7 @@ window.renderizarEmprestimos = () => {
   const L = (listaEmprestimos || []).map(e => ({ e, l: (acervoCompleto || []).find(x => +x.id === +e.livro_id), u: (listaUsuarios || []).find(x => +x.id === +e.usuario_id) }));
   const at = L.filter(x => atrasado(x.e)).length, br = L.filter(x => !atrasado(x.e) && x.e.data_devolucao_prevista && diasPara(x.e) <= 3).length;
   $('#kAtivos').textContent = L.length; $('#kAtraso').textContent = at; $('#kBreve').textContent = br;
-  const v = L.filter(x => (empFiltro === 'todos' || (empFiltro === 'atraso' ? atrasado(x.e) : empFiltro === 'breve' ? !atrasado(x.e) && x.e.data_devolucao_prevista && diasPara(x.e) <= 3 : !atrasado(x.e))) && (!q || `${x.l ? tit(x.l) : ''} ${x.u?.nome || ''}`.toLowerCase().includes(q)));
+  const v = L.filter(x => (empFiltro === 'todos' || (empFiltro === 'atraso' ? atrasado(x.e) : empFiltro === 'breve' ? !atrasado(x.e) && x.e.data_devolucao_prevista && diasPara(x.e) <= 3 : !atrasado(x.e))) && (!q || `${x.l ? tit(x.l) : ''} ${x.l && window.Scanner ? Scanner.chaves(x.l) : ''} ${x.u?.nome || ''}`.toLowerCase().includes(q)));
   tb.innerHTML = v.length ? v.map(({ e, l, u }) => { const a = atrasado(e), d = e.data_devolucao_prevista ? diasPara(e) : null, s = a ? `<span class="st Cancelada">Atrasado ${Math.abs(d)} d</span>` : d !== null && d <= 3 ? `<span class="st Pendente">Vence em ${d} d</span>` : '<span class="st Concluida">No prazo</span>';
     return `<tr><td data-label="Livro"><b>${esc(l ? tit(l) : 'Obra desconhecida')}</b></td><td data-label="Leitor">${esc(u?.nome || 'Usuário')}</td><td data-label="Devolução">${fmt(e.data_devolucao_prevista ? e.data_devolucao_prevista.slice(0, 10) + 'T12:00:00' : '')}</td><td data-label="Situação">${s}</td><td><button class="btn btn-outline btn-sm" data-a="ren" data-id="${e.id}"><i class="fa-solid fa-calendar-plus"></i> +7 dias</button> <button class="btn btn-primary btn-sm" data-a="dev" data-id="${e.id}"><i class="fa-solid fa-rotate-left"></i> Devolver</button></td></tr>`; }).join('') : '<tr><td colspan="5" class="muted" style="text-align:center">Nenhum empréstimo encontrado.</td></tr>';
 };
@@ -72,7 +72,17 @@ window.devolverEmprestimo = async id => {
 };
 function initEmp() {
   if (!$('#formEmprestimo')) return;
-  $('#empBuscaLivro').oninput = () => sugerir($('#empBuscaLivro'), $('#empSugLivro'), ativos(), { busca: l => `${tit(l)} ${aut(l)} ${l.numero_tombo || ''}`, item: l => `<b>${esc(tit(l))}</b><small>${esc(aut(l))} • ${esc(l.numero_tombo || 's/ tombo')}</small>` }, l => livroEmp = l);
+  $('#empBuscaLivro').oninput = () => sugerir($('#empBuscaLivro'), $('#empSugLivro'), ativos(), { busca: l => `${tit(l)} ${aut(l)} ${l.numero_tombo || ''} ${window.Scanner ? Scanner.chaves(l) : ''}`, item: l => `<b>${esc(tit(l))}</b><small>${esc(aut(l))} • ${esc(l.numero_tombo || 's/ tombo')}</small>` }, l => livroEmp = l);
+  window.Scanner?.anexar($('#empBuscaLivro'), cod => {                // 📷 ler o código do livro: seleciona direto
+    const a = Scanner.achar(cod, ativos()), inp = $('#empBuscaLivro');
+    if (a.livros.length === 1) { livroEmp = a.livros[0]; inp.value = ''; $('#empSugLivro').innerHTML = ''; empResumo(); toast('Livro selecionado: ' + tit(livroEmp)); }
+    else if (a.livros.length) { inp.value = Scanner.armazenado(a.livros[0], cod, a.por); inp.dispatchEvent(new Event('input')); }
+    else { inp.value = ''; Scanner.aviso('Nenhum livro do acervo tem o código ' + cod + '.'); }
+  }, { evento: false });
+  window.Scanner?.anexar($('#empFiltroQ'), cod => {                    // 📷 achar o empréstimo pelo livro (devolução rápida)
+    const a = Scanner.achar(cod, acervoCompleto || []), q = $('#empFiltroQ'); q.value = a.livros.length ? Scanner.armazenado(a.livros[0], cod, a.por) : cod; q.dispatchEvent(new Event('input'));
+    if (!a.livros.length) Scanner.aviso('Nenhum livro do acervo tem o código ' + cod + '.');
+  }, { evento: false });
   $('#empBuscaUsr').oninput = () => sugerir($('#empBuscaUsr'), $('#empSugUsr'), listaUsuarios || [], { busca: u => `${u.nome} ${u.email || ''} ${u.usuario || ''}`, item: u => `<b>${esc(u.nome)}</b><small>${esc(u.email || '')}</small>` }, u => usrEmp = u);
   $('#empLivroSel').onclick = e => { if (e.target.closest('[data-x]')) { livroEmp = null; empResumo(); } }; $('#empUsrSel').onclick = e => { if (e.target.closest('[data-x]')) { usrEmp = null; empResumo(); } };
   $('#empPrazos').innerHTML = [7, 14, 21, 30].map(n => `<button type="button" class="chip" data-d="${n}">${n} dias</button>`).join(''); $('#empPrazos').onclick = e => { if (e.target.dataset.d) prazo(+e.target.dataset.d); };
@@ -96,7 +106,7 @@ const salvarDes = () => { try { localStorage.setItem('venous_desbastes', JSON.st
 function desBuscar() {
   const box = $('#desResultados'); if (!box) return; const q = $('#desBusca').value.trim().toLowerCase();
   if (q.length < 2) { box.innerHTML = '<small class="muted">Digite título, autor ou tombo para localizar o livro.</small>'; return; }
-  const r = ativos().filter(l => `${tit(l)} ${aut(l)} ${l.numero_tombo || ''}`.toLowerCase().includes(q)).slice(0, 8);
+  const r = ativos().filter(l => `${tit(l)} ${aut(l)} ${l.numero_tombo || ''} ${window.Scanner ? Scanner.chaves(l) : ''}`.toLowerCase().includes(q)).slice(0, 8);
   box.innerHTML = r.length ? r.map(l => `<div class="des-item">${capaHtml(l)}<div class="i"><b>${esc(tit(l))}</b><small>${esc(aut(l))} • Tombo ${esc(l.numero_tombo || '—')}</small></div><button class="btn btn-outline btn-sm" data-des="${l.id}"><i class="fa-solid fa-cloud-arrow-up"></i> Desbastar</button></div>`).join('') : '<small class="muted">Nenhum livro ativo encontrado.</small>';
 }
 function abrirDes(id) {
@@ -138,6 +148,13 @@ function exportarDes() {
 }
 function initDes() {
   if (!$('#desBody')) return;
+  window.Scanner?.anexar($('#desBusca'), cod => {                        // 📷 localizar o livro a desbastar (não abre sozinho: é uma ação sem volta fácil)
+    const a = Scanner.achar(cod, ativos()), inp = $('#desBusca'); inp.value = a.livros.length ? Scanner.armazenado(a.livros[0], cod, a.por) : cod; inp.dispatchEvent(new Event('input'));
+    if (!a.livros.length) Scanner.aviso('Nenhum livro ativo tem o código ' + cod + '.');
+  }, { evento: false });
+  window.Scanner?.anexar($('#desFQ'), cod => {                           // 📷 histórico: o registro guarda o tombo, então converte ISBN → tombo
+    const a = Scanner.achar(cod, acervoCompleto || []), inp = $('#desFQ'); if (a.livros.length && a.livros[0].numero_tombo) inp.value = a.livros[0].numero_tombo; inp.dispatchEvent(new Event('input'));
+  }, { evento: false });
   $('#desBusca').oninput = desBuscar; $('#desResultados').onclick = e => { const b = e.target.closest('[data-des]'); if (b) abrirDes(b.dataset.des); };
   $('#desMotivos').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { motDes = b.dataset.m; updDes(); } };
   $('#desDestino').oninput = $('#desObs').oninput = updDes; $('#desConfirma').onclick = confirmarDesbaste; $('#desExport').onclick = exportarDes;
@@ -145,6 +162,10 @@ function initDes() {
 }
 document.addEventListener('DOMContentLoaded', () => {
   initEmp(); initDes();
+  window.Scanner?.anexar($('#isbn'), async cod => {                     // 📷 cadastro: preenche o ISBN, avisa se já existe e busca os dados
+    const a = Scanner.achar(cod, acervoCompleto || []); if (a.por === 'isbn') Scanner.aviso('Atenção: este ISBN já está no acervo — “' + tit(a.livros[0]) + '” (tombo ' + (a.livros[0].numero_tombo || 's/ tombo') + ').');
+    await window.buscarDadosISBN?.();
+  }, { evento: false });
   $$('#hubCat [data-sub]').forEach(b => b.onclick = e => trocarSubAbaCatalogacao(b.dataset.sub, e));
   if ($('#hubCat')) { trocarSubAbaCatalogacao(location.hash.slice(1) || 'planilha'); window.addEventListener('hashchange', () => trocarSubAbaCatalogacao(location.hash.slice(1))); }
 });

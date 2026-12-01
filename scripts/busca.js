@@ -37,8 +37,9 @@ function localmente(q, crit, l) {
   if (!q) return true; const n = norm(q); return (COLUNAS[crit] || COLUNAS.all).some(c => norm(l[c]).includes(n));
 }
 window.filtrarAcervoAgora = async function () {
-  const meu = ++seq, q = ($('#txtBusca')?.value || '').trim(), crit = $('#buscaCriterio')?.value || 'all', tipo = $('#filtroTipo')?.value || '', idioma = $('#filtroIdioma')?.value || '';
+  const meu = ++seq; let q = ($('#txtBusca')?.value || '').trim(); const crit = $('#buscaCriterio')?.value || 'all', tipo = $('#filtroTipo')?.value || '', idioma = $('#filtroIdioma')?.value || '';
   const todos = (typeof acervoCompleto !== 'undefined' ? acervoCompleto : []).filter(l => !l.em_desbaste); let lista;
+  if (window.Scanner && (crit === 'all' || crit === 'isbn') && /^[\d\- xX]{10,17}$/.test(q)) { const a = Scanner.achar(q, todos); if (a.por === 'isbn') q = Scanner.armazenado(a.livros[0], q, 'isbn'); }   // ISBN digitado com ou sem hífen acha do mesmo jeito
   const srv = await consultar(q, crit, tipo, idioma); if (meu !== seq) return;      // ignora respostas antigas
   if (srv) { const ids = new Set(srv.map(d => +d.id)); lista = todos.filter(l => ids.has(+l.id)); srv.forEach(d => { if (!d.em_desbaste && !todos.some(l => +l.id === +d.id)) lista.push(d); }); }
   else lista = todos.filter(l => localmente(q, crit, l) && (!tipo || (l.tipo_material || 'Livros') === tipo) && (!idioma || (l.codigo_idioma || 'po') === idioma));
@@ -61,6 +62,11 @@ function iniciar() {
   $('#buscaDisp').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; disp = b.dataset.d; document.querySelectorAll('#buscaDisp .chip').forEach(c => c.classList.toggle('on', c === b)); filtrarAcervoAgora(); };
   $('#btnLimparBusca').onclick = () => { $('#txtBusca').value = ''; $('#buscaCriterio').value = 'all'; $('#filtroTipo').value = ''; $('#filtroIdioma').value = ''; disp = 'todas'; document.querySelectorAll('#buscaDisp .chip').forEach(c => c.classList.toggle('on', c.dataset.d === 'todas')); filtrarAcervoAgora(); };
   $('#txtBusca').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); filtrarAcervoAgora(); } };
+  if (window.Scanner) Scanner.anexar($('#txtBusca'), cod => {      // 📷 lê o código de barras (ISBN ou tombo) e busca na hora
+    const a = Scanner.achar(cod, (typeof acervoCompleto !== 'undefined' ? acervoCompleto : []).filter(l => !l.em_desbaste)); let crit = 'isbn', txt = cod;
+    if (a.livros.length) { crit = a.por === 'tombo' ? 'all' : 'isbn'; txt = Scanner.armazenado(a.livros[0], cod, a.por); } else Scanner.aviso('Nenhuma obra do acervo tem o código ' + cod + '.');
+    $('#buscaCriterio').value = crit; $('#txtBusca').value = txt; filtrarAcervoAgora();
+  }, { evento: false });
   const lista = $('#visaoListaAcervo'), grade = $('#visaoGradeAcervo'), btnL = $('#btnVisaoLista');
   if (lista && grade && !$('#visaoCapasAcervo')) { lista.insertAdjacentHTML('beforebegin', '<div id="visaoCapasAcervo" class="acervo-capas"></div>'); grade.insertAdjacentHTML('afterend', '<div id="acervoRodape" class="acervo-rodape"></div>'); }
   if (btnL && !$('#btnVisaoCapas')) btnL.insertAdjacentHTML('beforebegin', `<button type="button" class="${btnL.className.replace('active', '').trim()}" id="btnVisaoCapas" onclick="alternarVisaoAcervo('capas')"><i class="fa-solid fa-table-cells"></i> Capas</button>`);

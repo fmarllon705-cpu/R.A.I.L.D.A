@@ -151,6 +151,11 @@ function montarCfg() {
 function iniciar() {
   if (!$('#etqQ') || iniciar.ok) return; iniciar.ok = true; montarCfg();
   const mats = [...new Set(ativos().map(l => l.tipo_material || 'Livros'))]; $('#etqMat').innerHTML += mats.map(m => `<option>${esc(m)}</option>`).join('');
+  window.Scanner?.anexar($('#etqQ'), cod => {                           // 📷 achar o livro pelo código de barras
+    const a = Scanner.achar(cod, ativos());
+    if (!a.livros.length) { Scanner.aviso('Nenhum livro do acervo tem o código ' + cod + '.'); return; }
+    const l = a.livros[0]; if (l.numero_tombo) { $('#etqCampo').value = 'tombo'; $('#etqQ').value = l.numero_tombo; } else { $('#etqCampo').value = 'title'; $('#etqQ').value = tit(l); } listar();
+  }, { evento: false });
   $('#etqListar').onclick = () => listar(); $('#etqRecentes').onclick = () => listar(true); $('#etqQ').onkeydown = e => { if (e.key === 'Enter') listar(); };
   $('#etqLimparBusca').onclick = () => { $('#etqQ').value = ''; $('#etqNovas').checked = false; $('#etqMat').value = ''; listar(); };
   $('#etqMais').onclick = () => { mostrar += 30; renderLista(); }; $('#etqSelPag').onclick = () => { resultados.slice(0, mostrar).forEach(l => sel.set(+l.id, sel.get(+l.id) || 1)); renderLista(); renderSel(); };

@@ -467,7 +467,7 @@ function lcFiltrar() {
     let lista = lcAcervo().filter(l => {
         if (tipo && (l.tipo_material || 'Livros') !== tipo) return false; if (idioma && (l.codigo_idioma || 'po') !== idioma) return false;
         if (lcDisp !== 'todas' && lcDisponivel(l) !== (lcDisp === 'disponivel')) return false;
-        if (!termos.length) return true; const texto = lcNorm(cols.map(c => l[c]).join(' '));
+        if (!termos.length) return true; const texto = lcNorm(cols.map(c => l[c]).join(' ') + ((crit === 'isbn' || crit === 'all') && window.Scanner ? ' ' + Scanner.chaves(l) : ''));
         return termos.every(t => texto.includes(t));                    // todas as palavras precisam aparecer (em qualquer ordem)
     });
     if (!termos.length) lista = [...lista].sort((a, b) => String(a.titulo_principal || '').localeCompare(String(b.titulo_principal || ''), 'pt-BR'));
@@ -498,6 +498,11 @@ function lcIniciarUmaVez() {
     $('lcBusca').addEventListener('input', () => { clearTimeout(lcTimer); lcTimer = setTimeout(f, 150); });
     ['lcCriterio', 'lcTipo', 'lcIdioma'].forEach(i => $(i).addEventListener('change', f));
     $('lcDisp').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; lcDisp = b.dataset.d; $('lcDisp').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); f(); });
+    if (window.Scanner) Scanner.anexar($('lcBusca'), cod => {                // 📷 ISBN ou tombo pela câmera
+        const a = Scanner.achar(cod, lcAcervo());
+        if (a.livros.length) { $('lcCriterio').value = a.por === 'tombo' ? 'all' : 'isbn'; $('lcBusca').value = Scanner.armazenado(a.livros[0], cod, a.por); lcRender(true); if (a.livros.length === 1) lcEscolher(a.livros[0].id); }
+        else { $('lcCriterio').value = 'isbn'; lcRender(true); Scanner.aviso('Nenhuma obra do acervo tem o código ' + cod + '. Use a aba “Externo”.'); }
+    }, { evento: false });
     $('lcLimpar').addEventListener('click', () => { $('lcBusca').value = ''; $('lcCriterio').value = 'all'; $('lcTipo').value = ''; $('lcIdioma').value = ''; lcDisp = 'todas'; $('lcDisp').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.d === 'todas')); f(); $('lcBusca').focus(); });
     $('lcResultados').addEventListener('click', e => { if (e.target.closest('[data-mais]')) { lcLimite += 30; return lcRender(false); } const b = e.target.closest('.lc-item'); if (b) lcEscolher(b.dataset.id); });
 }
